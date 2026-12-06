@@ -239,6 +239,12 @@ class TestSessionRoundtrip:
         assert restored.off == original.off
         assert restored.wday == original.wday
 
+    def test_session_notes_roundtrip(self) -> None:
+        """Test Session notes survive to_dict -> from_dict roundtrip."""
+        original = Session(notes={"2024-01-01": "bring snacks"})
+        restored = Session.from_dict(original.to_dict())
+        assert restored.notes == {"2024-01-01": "bring snacks"}
+
 
 class TestGuildDataRoundtrip:
     """Tests for GuildData serialization roundtrip."""

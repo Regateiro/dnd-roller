@@ -66,6 +66,7 @@ class SessionHandler:
             "weekday": self._handle_weekday,
             "schedule": self._handle_schedule,
             "cancel": self._handle_cancel,
+            "note": self._handle_note,
             "available": self._handle_available,
             "unavailable": self._handle_unavailable,
             "list": self._handle_list,
@@ -140,6 +141,43 @@ class SessionHandler:
         else:
             await message.channel.send("Could not find an extra session scheduled for that date.")
 
+    async def _handle_note(self, message: Message, guild_data: GuildData, user: User, fields: list[str]) -> None:
+        """Add, change or remove a note on a scheduled session.
+
+        Args:
+            message: The Discord message that triggered the command.
+            guild_data: The guild data for the server.
+            user: The user changing the note.
+            fields: The command fields (date followed by the optional note text).
+        """
+        if len(fields) < 3:
+            await message.channel.send("Please provide a date for the note. Use !session help for correct format.")
+            return
+
+        date = self._session_service.parse_date(fields[2])
+        datestr = self._session_service.format_date(date)
+
+        if date.date() < date.now().date():
+            await message.channel.send("I cannot add notes to a session in the past.")
+            return
+
+        if not self._session_service.is_session_day(date, guild_data):
+            await message.channel.send("I do not recall a session scheduled for that day.")
+            return
+
+        note = " ".join(fields[3:]).strip()
+        if not note:
+            if self._session_service.remove_note(datestr, guild_data):
+                await message.channel.send(f"Note removed from the session on {datestr}.")
+            else:
+                await message.channel.send(f"There is no note on the session on {datestr}.")
+            return
+
+        previous = self._session_service.get_note(datestr, guild_data)
+        self._session_service.set_note(datestr, note, guild_data)
+        action = "updated" if previous else "added"
+        await message.channel.send(f"Note {action} for the session on {datestr}: {note}")
+
     async def _handle_available(self, message: Message, guild_data: GuildData, user: User, fields: list[str]) -> None:
         """Mark user as available for a session.
 
@@ -196,7 +234,7 @@ class SessionHandler:
         await message.channel.send("Next four scheduled sessions:")
         sessions = self._session_service.get_upcoming_sessions(guild_data)
         for datestr, missing in sessions:
-            await message.channel.send(f"**{datestr}** - Missing players: {missing}")
+            await message.channel.send(self._format_session(datestr, missing, guild_data))
 
     async def _handle_next(self, message: Message, guild_data: GuildData, user: User, fields: list[str]) -> None:
         """Show next scheduled session.
@@ -211,4 +249,21 @@ class SessionHandler:
         result = self._session_service.get_next_session(guild_data)
         if result:
             datestr, missing = result
-            await message.channel.send(f"**{datestr}** - Missing players: {missing}")
+            await message.channel.send(self._format_session(datestr, missing, guild_data))
+
+    def _format_session(self, datestr: str, missing: list[str], guild_data: GuildData) -> str:
+        """Format a session line for the list and next commands.
+
+        Args:
+            datestr: The date string (YYYY-MM-DD) of the session.
+            missing: The players unavailable for the session.
+            guild_data: The guild data for the server.
+
+        Returns:
+            The formatted session line, including its note when one is set.
+        """
+        line = f"**{datestr}** - Missing players: {missing}"
+        note = self._session_service.get_note(datestr, guild_data)
+        if note:
+            line += f"\n - Note: {note}"
+        return line

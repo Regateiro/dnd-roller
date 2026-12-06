@@ -529,3 +529,112 @@ class TestSessionHandlerBranchesExtra:
         await session_handler.handle(mock_message, guild_data, user_with_character, fields)
 
         assert len(mock_message.channel._sent_messages) > 0
+
+
+class TestSessionNotes:
+    """Tests for adding, changing, removing and listing session notes."""
+
+    @pytest.mark.asyncio
+    async def test_add_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test adding a note to a scheduled session."""
+        guild_data.sessions.wday = 0  # Monday
+        future_date = "2027-06-07"  # Monday
+        fields = ["!session", "note", future_date, "bring", "snacks"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert guild_data.sessions.notes[future_date] == "bring snacks"
+        assert "added" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_change_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test changing an existing note."""
+        guild_data.sessions.wday = 0  # Monday
+        future_date = "2027-06-14"  # Monday
+        guild_data.sessions.notes[future_date] = "bring snacks"
+        fields = ["!session", "note", future_date, "bring", "drinks"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert guild_data.sessions.notes[future_date] == "bring drinks"
+        assert "updated" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_remove_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test removing an existing note by omitting the note text."""
+        guild_data.sessions.wday = 0  # Monday
+        future_date = "2027-06-21"  # Monday
+        guild_data.sessions.notes[future_date] = "bring snacks"
+        fields = ["!session", "note", future_date]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert future_date not in guild_data.sessions.notes
+        assert "removed" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_remove_missing_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test removing a note when no note is set."""
+        guild_data.sessions.wday = 0  # Monday
+        future_date = "2027-06-28"  # Monday
+        fields = ["!session", "note", future_date]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert "no note" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_note_missing_date(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test note command without a date."""
+        fields = ["!session", "note"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert "provide a date" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_note_past_date(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test adding a note to a session in the past."""
+        fields = ["!session", "note", "2020-01-01", "too", "late"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert "past" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_note_not_session_day(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test adding a note to a date that is not a session day."""
+        guild_data.sessions.wday = 0  # Monday
+        fields = ["!session", "note", "2027-06-08", "bring", "snacks"]  # Tuesday
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert "do not recall" in mock_message.channel._sent_messages[0].lower()
+
+    @pytest.mark.asyncio
+    async def test_list_shows_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test listing sessions displays their notes."""
+        guild_data.sessions.wday = 0  # Monday
+        today = datetime.now()
+        next_monday = today + timedelta(days=(0 - today.weekday()) % 7)
+        datestr = next_monday.strftime("%Y-%m-%d")
+        guild_data.sessions.notes[datestr] = "bring snacks"
+        fields = ["!session", "list"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert any("Note: bring snacks" in msg for msg in mock_message.channel._sent_messages)
+
+    @pytest.mark.asyncio
+    async def test_next_shows_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
+        """Test showing the next session displays its note."""
+        guild_data.sessions.wday = 0  # Monday
+        today = datetime.now()
+        next_monday = today + timedelta(days=(0 - today.weekday()) % 7)
+        datestr = next_monday.strftime("%Y-%m-%d")
+        guild_data.sessions.notes[datestr] = "bring snacks"
+        fields = ["!session", "next"]
+
+        await session_handler.handle(mock_message, guild_data, user_with_character, fields)
+
+        assert any("Note: bring snacks" in msg for msg in mock_message.channel._sent_messages)

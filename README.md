@@ -49,6 +49,7 @@ Available Session Management Commands (can be shorthanded to the first letter):
   - next                          # List the next scheduled session and player unavailabilities.
   - schedule <YYYY-MM-DD>         # Schedule a session for the given date.
   - cancel  <YYYY-MM-DD>          # Cancel a session scheduled for the given date.
+  - note <YYYY-MM-DD> [<text>]    # Add/change a note for a session. Omit the text to remove the note.
   - available  <YYYY-MM-DD>       # Set a player as available for a given session. This is the default setting.
   - unavailable <YYYY-MM-DD>      # Set a player as unavailable for a given session.
   - help                          # Show this help.

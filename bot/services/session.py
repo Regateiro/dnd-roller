@@ -29,6 +29,7 @@ class SessionService:
 
         guild_data.sessions.on = [s for s in guild_data.sessions.on if s >= now]
         guild_data.sessions.off = [s for s in guild_data.sessions.off if s >= now]
+        guild_data.sessions.notes = {d: note for d, note in guild_data.sessions.notes.items() if d >= now}
 
         for user in guild_data.users.values():
             user.unavailability = [s for s in user.unavailability if s >= now]
@@ -88,6 +89,40 @@ class SessionService:
             A list of user names who are unavailable for the session.
         """
         return [guild_data.users[u].name for u in guild_data.users.keys() if date in guild_data.users[u].unavailability]
+
+    def get_note(self, date: str, guild_data: GuildData) -> str:
+        """Get the note attached to a scheduled session.
+
+        Args:
+            date: The date string (YYYY-MM-DD) of the session.
+            guild_data: The guild data containing session configuration.
+
+        Returns:
+            The note text, or an empty string if no note is set.
+        """
+        return guild_data.sessions.notes.get(date, "")
+
+    def set_note(self, date: str, note: str, guild_data: GuildData) -> None:
+        """Add or replace the note attached to a scheduled session.
+
+        Args:
+            date: The date string (YYYY-MM-DD) of the session.
+            note: The note text to store.
+            guild_data: The guild data containing session configuration.
+        """
+        guild_data.sessions.notes[date] = note
+
+    def remove_note(self, date: str, guild_data: GuildData) -> bool:
+        """Remove the note attached to a scheduled session.
+
+        Args:
+            date: The date string (YYYY-MM-DD) of the session.
+            guild_data: The guild data containing session configuration.
+
+        Returns:
+            True if a note was removed, False if there was no note to remove.
+        """
+        return guild_data.sessions.notes.pop(date, None) is not None
 
     def get_upcoming_sessions(self, guild_data: GuildData, count: int = 4) -> list[tuple[str, list[str]]]:
         """Get upcoming sessions with missing players.

@@ -121,6 +121,7 @@ SESSION_COMMAND_ALIASES = {
     "weekday": ("weekday", "w"),
     "schedule": ("schedule", "s"),
     "cancel": ("cancel", "c"),
+    "note": ("note", "notes", "nt"),
     "available": ("available", "a"),
     "unavailable": ("unavailable", "u"),
     "list": ("list", "l"),

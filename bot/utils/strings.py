@@ -108,6 +108,7 @@ SESSION_HELP = (
     "  - next                          # List the next scheduled session and player unavailabilities.\n"
     "  - schedule <YYYY-MM-DD>         # Schedule a session for the given date.\n"
     "  - cancel  <YYYY-MM-DD>          # Cancel a session scheduled for the given date.\n"
+    "  - note <YYYY-MM-DD> [<text>]    # Add/change a note for a session. Omit the text to remove the note.\n"
     "  - available  <YYYY-MM-DD>       # Set a player as available for a given session. This is the default setting.\n"
     "  - unavailable <YYYY-MM-DD>      # Set a player as unavailable for a given session.\n"
     "  - help                          # Show this help.\n"

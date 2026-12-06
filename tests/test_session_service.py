@@ -101,6 +101,52 @@ class TestSessionService:
         assert future in guild_data.sessions.on
         assert future in user.unavailability
 
+    def test_clean_sessions_removes_old_notes(self) -> None:
+        """Test cleaning removes notes for past sessions."""
+        guild_data = GuildData()
+        guild_data.sessions.notes = {"2020-01-01": "old note"}
+        user = User(name="TestUser")
+        self.service.clean_sessions(guild_data, user)
+        assert guild_data.sessions.notes == {}
+
+    def test_clean_sessions_keeps_future_notes(self) -> None:
+        """Test cleaning keeps notes for future sessions."""
+        future = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+        guild_data = GuildData()
+        guild_data.sessions.notes = {future: "future note"}
+        user = User(name="TestUser")
+        self.service.clean_sessions(guild_data, user)
+        assert guild_data.sessions.notes == {future: "future note"}
+
+    def test_get_note(self) -> None:
+        """Test getting a note that exists."""
+        guild_data = GuildData()
+        guild_data.sessions.notes["2024-01-01"] = "bring snacks"
+        assert self.service.get_note("2024-01-01", guild_data) == "bring snacks"
+
+    def test_get_note_missing(self) -> None:
+        """Test getting a note that does not exist."""
+        guild_data = GuildData()
+        assert self.service.get_note("2024-01-01", guild_data) == ""
+
+    def test_set_note(self) -> None:
+        """Test setting a note."""
+        guild_data = GuildData()
+        self.service.set_note("2024-01-01", "bring snacks", guild_data)
+        assert guild_data.sessions.notes["2024-01-01"] == "bring snacks"
+
+    def test_remove_note(self) -> None:
+        """Test removing an existing note."""
+        guild_data = GuildData()
+        guild_data.sessions.notes["2024-01-01"] = "bring snacks"
+        assert self.service.remove_note("2024-01-01", guild_data) is True
+        assert "2024-01-01" not in guild_data.sessions.notes
+
+    def test_remove_note_missing(self) -> None:
+        """Test removing a note that does not exist."""
+        guild_data = GuildData()
+        assert self.service.remove_note("2024-01-01", guild_data) is False
+
     def test_get_upcoming_sessions(self) -> None:
         """Test getting upcoming sessions."""
         guild_data = GuildData()

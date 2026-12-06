@@ -234,6 +234,7 @@ class Session:
     on: list[str] = field(default_factory=list)
     off: list[str] = field(default_factory=list)
     wday: int = -1
+    notes: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Session:
@@ -249,6 +250,7 @@ class Session:
             on=data.get("on", []),
             off=data.get("off", []),
             wday=data.get("wday", -1),
+            notes=data.get("notes", {}),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -261,6 +263,7 @@ class Session:
             "on": self.on,
             "off": self.off,
             "wday": self.wday,
+            "notes": self.notes,
         }
 
 
