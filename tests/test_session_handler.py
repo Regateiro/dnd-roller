@@ -623,7 +623,7 @@ class TestSessionNotes:
 
         await session_handler.handle(mock_message, guild_data, user_with_character, fields)
 
-        assert any("Note: bring snacks" in msg for msg in mock_message.channel._sent_messages)
+        assert any(" - Note: bring snacks" in msg and "\n" not in msg for msg in mock_message.channel._sent_messages)
 
     @pytest.mark.asyncio
     async def test_next_shows_note(self, mock_message, guild_data, user_with_character, session_handler) -> None:
@@ -637,4 +637,4 @@ class TestSessionNotes:
 
         await session_handler.handle(mock_message, guild_data, user_with_character, fields)
 
-        assert any("Note: bring snacks" in msg for msg in mock_message.channel._sent_messages)
+        assert any(" - Note: bring snacks" in msg and "\n" not in msg for msg in mock_message.channel._sent_messages)

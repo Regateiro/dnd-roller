@@ -265,5 +265,5 @@ class SessionHandler:
         line = f"**{datestr}** - Missing players: {missing}"
         note = self._session_service.get_note(datestr, guild_data)
         if note:
-            line += f"\n - Note: {note}"
+            line += f" - Note: {note}"
         return line
